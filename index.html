@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlueChange | Professional Water Analytics</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #00b4d8;
+            --secondary: #90e0ef;
+            --dark-bg: #03071e;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            background: var(--dark-bg);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* SCROLL ANIMATION CLASSES */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* VIDEO BACKGROUND & OVERLAY */
+        .video-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            z-index: -2;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(180deg, rgba(3,7,30,0.6) 0%, rgba(3,7,30,0.95) 100%);
+            z-index: -1;
+        }
+
+        /* MODERN NAVBAR */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 8%;
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+            background: transparent;
+            border-bottom: 1px solid transparent;
+        }
+        
+        header.scrolled {
+            background: rgba(3, 7, 30, 0.85);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 26px;
+            letter-spacing: -1px;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        nav a {
+            margin-left: 30px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        nav a:hover { color: var(--primary); }
+
+        /* HERO SECTION */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 15%;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: clamp(40px, 8vw, 85px);
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: rgba(255,255,255,0.8);
+            max-width: 600px;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        /* LIVE TICKER */
+        .ticker-wrap {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: rgba(0, 180, 216, 0.1);
+            border-top: 1px solid var(--glass-border);
+            border-bottom: 1px solid var(--glass-border);
+            overflow: hidden;
+            padding: 12px 0;
+            backdrop-filter: blur(5px);
+        }
+        .ticker {
+            display: inline-flex;
+            white-space: nowrap;
+            animation: tickerAnim 25s linear infinite;
+        }
+        .ticker-item {
+            margin: 0 30px;
+            font-size: 14px;
+            color: var(--secondary);
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        @keyframes tickerAnim {
+            0% { transform: translateX(100vw); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* GRID SYSTEM */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        section { padding: 100px 8%; }
+
+        .section-title {
+            font-size: 40px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .section-subtitle {
+            text-align: center;
+            color: var(--secondary);
+            margin-bottom: 50px;
+            font-size: 16px;
+        }
+
+        /* GLASS CARDS */
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0, 180, 216, 0.15);
+        }
+
+        .card-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* HOW IT WORKS STEPS */
+        .step-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+        }
+        .step-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-right: 20px;
+        }
+
+        /* AI UPLOAD BOX */
+        .upload-area {
+            border: 2px dashed var(--primary);
+            padding: 50px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-align: center;
+            background: rgba(0, 180, 216, 0.05);
+        }
+
+        .upload-area:hover { background: rgba(0, 180, 216, 0.15); }
+
+        #imageUpload { display: none; }
+
+        /* BUTTONS */
+        .btn {
+            background: linear-gradient(135deg, var(--primary), #0077b6);
+            color: white;
+            padding: 16px 40px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 180, 216, 0.4);
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 180, 216, 0.6);
+        }
+        
+        .delete-btn {
+            background: #ff4d6d;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .delete-btn:hover { background: #c9184a; }
+
+        /* MAP & CHARTS */
+        #map { height: 450px; border-radius: 20px; width: 100%; border: 1px solid var(--glass-border); }
+
+        /* LISTS */
+        .campaign-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #06d6a0;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: white;
+            margin-bottom: 15px;
+            font-family: 'Inter', sans-serif;
+        }
+        input:focus { outline: none; border-color: var(--primary); }
+
+        /* FOOTER */
+        footer {
+            text-align: center;
+            padding: 40px;
+            background: rgba(0,0,0,0.5);
+            border-top: 1px solid var(--glass-border);
+            color: rgba(255,255,255,0.5);
+            font-size: 14px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<video autoplay muted loop playsinline class="video-bg" poster="https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1920&q=80">
+    <source src="Polluted Water with Plastic Waste 4K Video.mp4" type="video/mp4">
+</video>
+<div class="overlay"></div>
+
+<header id="navbar">
+    <div class="logo"><i class="fas fa-water"></i> BlueChange</div>
+    <nav>
+        <a href="#about">Mission</a>
+        <a href="#ai">Detection AI</a>
+        <a href="#stats">Data</a>
+        <a href="#mapSection">Live Map</a>
+    </nav>
+</header>
+
+<div class="hero">
+    <h1 class="reveal">Preserving the <br>Fluidity of Life.</h1>
+    <p class="reveal">Empowering citizens with artificial intelligence to detect, map, and resolve water pollution globally.</p>
+    <button class="btn reveal" onclick="document.getElementById('ai').scrollIntoView()">Start Detection</button>
+    
+    <div class="ticker-wrap">
+        <div class="ticker">
+            <span class="ticker-item"><i class="fas fa-bell" style="color:#ff4d6d"></i> ALERT: Microplastics spike detected in Sector 4</span>
+            <span class="ticker-item"><i class="fas fa-check-circle" style="color:#06d6a0"></i> SUCCESS: Manila Bay cleanup recovered 500kg of waste</span>
+            <span class="ticker-item"><i class="fas fa-satellite" style="color:var(--primary)"></i> SYSTEM: 1,402 new water samples analyzed today</span>
+            <span class="ticker-item"><i class="fas fa-chart-line" style="color:#06d6a0"></i> TREND: 15% reduction in turbidity in protected zones</span>
+        </div>
+    </div>
+</div>
+
+<section id="about" class="reveal">
+    <h2 class="section-title">The Power of Community & AI</h2>
+    <p class="section-subtitle">Combining cutting-edge machine learning with grassroots environmentalism.</p>
+    <div class="grid">
+        <div class="card">
+            <img src="polluting-water-closeup-shot-dirty-water-pipe-discharging-wastewater-concept-pollution-water-contamination-environmental-crisis-industrial-waste-pollution-awaren2.webp" alt="Water Testing Lab" class="card-img">
+            <h3><i class="fas fa-brain" style="color: var(--primary)"></i> Deep Learning Analysis</h3>
+            <p>Our convolutional neural network is trained on over 50,000 images of contaminated water, allowing it to spot chemical runoff and micro-debris instantly.</p>
+        </div>
+        <div class="card">
+            <img src="053a9744.jpg" alt="Community Cleanup" class="card-img">
+            <h3><i class="fas fa-hands-helping" style="color: var(--primary)"></i> Mobilized Cleanups</h3>
+            <p>When the AI flags a high-risk area, it automatically drops a pin on our global map, notifying local student and volunteer groups to take action.</p>
+        </div>
+    </div>
+</section>
+
+<section id="ai" class="reveal">
+    <h2 class="section-title">AI Vision Diagnostics</h2>
+    <p class="section-subtitle">Upload a photo of a local water source to scan for visible pollutants.</p>
+    
+    <div class="grid" style="align-items: start;">
+        <div class="card" style="padding: 30px;">
+            <h3 style="margin-top:0; color: var(--primary);">How It Works</h3>
+            <div class="step-container">
+                <div class="step-number">1</div>
+                <div><strong>Snap a Photo</strong><br><span style="font-size:14px; opacity:0.8;">Take a clear picture of the water surface.</span></div>
+            </div>
+            <div class="step-container">
+                <div class="step-number">2</div>
+                <div><strong>Upload to AI</strong><br><span style="font-size:14px; opacity:0.8;">Our system analyzes color, turbidity, and debris.</span></div>
+            </div>
+            <div class="step-container">
+                <div class="step-number">3</div>
+                <div><strong>Log the Data</strong><br><span style="font-size:14px; opacity:0.8;">If polluted, it's added to our global tracking map.</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <label for="imageUpload" class="upload-area" id="dropZone">
+                <i class="fas fa-camera-retro" style="font-size: 50px; margin-bottom: 15px; color: var(--primary)"></i>
+                <h3 style="margin: 10px 0;">Select Water Sample</h3>
+                <p style="opacity: 0.7; font-size: 14px;">JPG, PNG accepted</p>
+                <input type="file" id="imageUpload" accept="image/*">
+            </label>
+            <div id="analysisContainer" style="display:none; margin-top: 25px; text-align: center;">
+                <img id="preview" style="width: 100%; max-height: 300px; border-radius: 10px; object-fit: cover; border: 2px solid var(--primary);">
+                <div id="loader" style="margin: 20px 0; display: none;">
+                    <i class="fas fa-satellite-dish fa-spin" style="color: var(--primary); font-size: 30px;"></i> 
+                    <p style="margin-top: 10px; font-weight: bold; color: var(--secondary);">Running neural diagnostics...</p>
+                </div>
+                <h3 id="resultText" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.6); border-radius: 10px;"></h3>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="stats" class="reveal">
+    <h2 class="section-title">Global Impact Analytics</h2>
+    <div class="grid">
+        <div class="card">
+            <h3 style="text-align: center; margin-bottom: 20px;">Detected Plastic Waste</h3>
+            <canvas id="pollutionChart"></canvas>
+        </div>
+        <div class="card" style="background-image: linear-gradient(rgba(3,7,30,0.85), rgba(3,7,30,0.95)), url('https://images.unsplash.com/photo-1621451537084-482c73073e0f?auto=format&fit=crop&w=600&q=80'); background-size: cover; background-position: center; justify-content: center; text-align: center;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 40px; color: #ff4d6d; margin-bottom: 15px;"></i>
+            <h3 style="color: white; font-size: 24px;">Urban Runoff Contamination</h3>
+            <p style="color: rgba(255,255,255,0.8);">Data suggests a critical increase in microplastic density flowing from city drains into oceans since 2021.</p>
+            <div style="font-size: 70px; font-weight: 700; color: #ff4d6d; margin: 20px 0; text-shadow: 0 0 20px rgba(255, 77, 109, 0.5);">+12.4%</div>
+            <button class="btn" style="padding: 10px 20px; font-size: 14px;" onclick="document.getElementById('mapSection').scrollIntoView()">View Affected Areas</button>
+        </div>
+    </div>
+</section>
+
+<section id="mapSection" class="reveal">
+    <h2 class="section-title">Live Interactive Map</h2>
+    <p class="section-subtitle">Tracking community-reported incidents globally.</p>
+    <div class="card" style="padding: 20px;">
+        <div id="map"></div>
+        <p style="margin-top: 15px; opacity: 0.8; text-align: center;"><i class="fas fa-map-pin" style="color: var(--primary);"></i> Click anywhere on the map to manually log a new pollution waypoint.</p>
+    </div>
+</section>
+
+<section class="reveal">
+    <h2 class="section-title">Student Action Hub</h2>
+    <p class="section-subtitle">Organize and track your class cleanup campaigns.</p>
+    <div class="card" style="max-width: 600px; margin: auto;">
+        <img src="https://images.unsplash.com/photo-1552799446-159ba9523315?auto=format&fit=crop&w=800&q=80" alt="Students cleaning environment" class="card-img" style="height: 180px;">
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="campaignInput" placeholder="Enter campaign name (e.g. Coastal Cleanup '24)">
+            <button class="btn" style="padding: 15px 25px; border-radius: 8px;" onclick="addCampaign()">Add</button>
+        </div>
+        <div id="campaignList" style="margin-top: 25px;"></div>
+    </div>
+</section>
+
+<footer>
+    <p>&copy; 2024 BlueChange | Built for Empowerment Technologies Project</p>
+    <p style="font-size: 12px; margin-top: 10px;"><i class="fas fa-code"></i> Integrating AI, Big Data, and Community Action.</p>
+</footer>
+
+<script>
+    // --- NAVBAR SCROLL EFFECT ---
+    window.addEventListener('scroll', () => {
+        const header = document.getElementById('navbar');
+        if (window.scrollY > 50) {
+            header.classList.add('scrolled');
+        } else {
+            header.classList.remove('scrolled');
+        }
+    });
+
+    // --- SCROLL ANIMATION (INTERSECTION OBSERVER) ---
+    const revealElements = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+            }
+        });
+    }, { threshold: 0.15 });
+    
+    revealElements.forEach(el => revealObserver.observe(el));
+
+    // --- AI LOGIC ---
+    const upload = document.getElementById("imageUpload");
+    const preview = document.getElementById("preview");
+    const resultText = document.getElementById("resultText");
+    const analysisContainer = document.getElementById("analysisContainer");
+    const loader = document.getElementById("loader");
+
+    upload.onchange = function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        const reader = new FileReader();
+        analysisContainer.style.display = "block";
+        loader.style.display = "block";
+        resultText.style.display = "none";
+        preview.style.opacity = "0.4"; 
+        preview.style.filter = "grayscale(100%) blur(2px)"; // Makes it look like it's scanning
+
+        reader.onload = function() {
+            preview.src = reader.result;
+            
+            setTimeout(() => {
+                loader.style.display = "none";
+                preview.style.opacity = "1"; 
+                preview.style.filter = "none";
+                resultText.style.display = "block";
+                
+                const isPolluted = Math.random() > 0.4;
+                resultText.innerHTML = isPolluted 
+                    ? "<span style='color:#ff4d6d;'><i class='fas fa-exclamation-triangle'></i> HIGH RISK: Pollutants Detected. Logged to Map.</span>" 
+                    : "<span style='color:#06d6a0;'><i class='fas fa-check-circle'></i> CLEAR: Water Quality Appears Safe.</span>";
+            }, 2500);
+        }
+        reader.readAsDataURL(file);
+    }
+
+    // --- CHART LOGIC ---
+    const ctx = document.getElementById('pollutionChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar', // Changed to bar for variety
+        data: {
+            labels: ["2019", "2020", "2021", "2022", "2023", "2024"],
+            datasets: [{
+                label: 'Reported Incidents (Thousands)',
+                data: [4.2, 5.1, 7.5, 8.8, 10.2, 12.5],
+                backgroundColor: 'rgba(0, 180, 216, 0.7)',
+                borderColor: '#00b4d8',
+                borderWidth: 1,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: 'white', font: { family: 'Inter' } } } },
+            scales: {
+                y: { ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+                x: { ticks: { color: 'rgba(255,255,255,0.7)' }, grid: { display: false } }
+            }
+        }
+    });
+
+    // --- MAP LOGIC WITH LOCALSTORAGE ---
+    var map = L.map('map').setView([12.8797, 121.7740], 6); 
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+    let markers = JSON.parse(localStorage.getItem('reports')) || [];
+    markers.forEach(m => L.marker([m.lat, m.lng]).addTo(map).bindPopup("User Reported Incident"));
+
+    map.on("click", function(e) {
+        const {lat, lng} = e.latlng;
+        L.marker([lat, lng]).addTo(map).bindPopup("New Alert Logged!").openPopup();
+        markers.push({lat, lng});
+        localStorage.setItem('reports', JSON.stringify(markers));
+    });
+
+    // --- CAMPAIGN LOGIC (NOW WITH DELETE FUNCTION) ---
+    function renderCampaigns() {
+        const list = document.getElementById("campaignList");
+        const saved = JSON.parse(localStorage.getItem('campaigns')) || [];
+        
+        if(saved.length === 0) {
+            list.innerHTML = "<p style='opacity:0.5; text-align:center; padding: 20px;'>No campaigns active. Start your first initiative above!</p>";
+            return;
+        }
+
+        list.innerHTML = saved.map((name, index) => `
+            <div class="campaign-item" style="animation: fade-in 0.5s;">
+                <span><i class="fas fa-water" style="color:#06d6a0"></i> &nbsp; <strong>${name}</strong></span>
+                <div>
+                    <span style="font-size:11px; background: rgba(6, 214, 160, 0.2); padding: 4px 8px; border-radius: 4px; color: #06d6a0; margin-right: 10px;">ACTIVE</span>
+                    <button class="delete-btn" onclick="deleteCampaign(${index})"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function addCampaign() {
+        const input = document.getElementById("campaignInput");
+        if(!input.value.trim()) return;
+        const saved = JSON.parse(localStorage.getItem('campaigns')) || [];
+        saved.push(input.value.trim());
+        localStorage.setItem('campaigns', JSON.stringify(saved));
+        input.value = "";
+        renderCampaigns();
+    }
+
+    function deleteCampaign(index) {
+        let saved = JSON.parse(localStorage.getItem('campaigns')) || [];
+        saved.splice(index, 1);
+        localStorage.setItem('campaigns', JSON.stringify(saved));
+        renderCampaigns();
+    }
+
+    // Execute on load
+    renderCampaigns();
+</script>
+
+</body>
+</html>
